@@ -278,3 +278,7 @@ AIが過去の相談を必要に応じて参照する機能を段階的に追加
 
 
 DeviseとHotwireは実装時にRails・Rubyとのバージョン互換性、更新状況、サポート情報を確認する。Renderの無料PostgreSQLは保存期間やバックアップに制限があるため、実データを扱う公開時には適切な有料構成やバックアップ・削除方針を確認する。開発・動作確認には架空の相談データを使用する。
+
+## 11. 画面遷移図
+
+[Figma 画面遷移図](https://www.figma.com/design/b88eg8KQQ0SFBc0sfncoGv/emotion-compass_%E7%94%BB%E9%9D%A2%E9%81%B7%E7%A7%BB%E5%9B%B3?node-id=0-1&t=M2GegkV57UBorEjH-1)
