@@ -282,3 +282,7 @@ DeviseとHotwireは実装時にRails・Rubyとのバージョン互換性、更�
 ## 11. 画面遷移図
 
 [Figma 画面遷移図](https://www.figma.com/design/b88eg8KQQ0SFBc0sfncoGv/emotion-compass_%E7%94%BB%E9%9D%A2%E9%81%B7%E7%A7%BB%E5%9B%B3?node-id=0-1&t=M2GegkV57UBorEjH-1)
+
+## 12. ER図
+
+[ER図（dbdiagram.io）](https://dbdiagram.io/d/emotion-compass-6b2158f2772b821381274bc7)
