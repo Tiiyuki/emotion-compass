@@ -1,0 +1,35 @@
+# 環境変数・機密情報
+.env
+.env.*
+!.env.example
+/config/*.key
+/config/credentials/*.key
+
+# Bundlerのローカル設定
+/.bundle
+
+# ログ・一時ファイル
+/log/*
+/tmp/*
+!/log/.keep
+!/tmp/.keep
+
+# PIDファイル
+/tmp/pids/*
+!/tmp/pids/
+!/tmp/pids/.keep
+
+# ローカルストレージ
+/storage/*
+!/storage/.keep
+!/tmp/storage/
+!/tmp/storage/.keep
+
+# コンパイル済みアセット
+/public/assets
+
+# テストカバレッジ
+/coverage/
+
+# その他
+/.byebug_history
