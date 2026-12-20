@@ -1,0 +1,5 @@
+.git
+.env
+.env.*
+config/master.key
+config/credentials/*.key
