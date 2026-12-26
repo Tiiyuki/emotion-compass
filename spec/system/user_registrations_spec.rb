@@ -3,6 +3,7 @@ require "rails_helper"
 RSpec.describe "User registrations", type: :system do
   before do
     driven_by :selenium, using: :headless_chrome, screen_size: [ 1280, 900 ] do |options|
+      options.binary = ENV["CHROME_BIN"] if ENV["CHROME_BIN"]
       options.add_argument("--no-sandbox")
       options.add_argument("--disable-dev-shm-usage")
     end
