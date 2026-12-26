@@ -19,7 +19,7 @@ RSpec.describe FactoryBot do
   it "creates test data with expected attributes" do
     user = build(:sample_user)
 
-    expect(user.name).to eq("Test User")
+    expect(user.name).to eq("Wrong User")
     expect(user.email).to eq("test@example.com")
   end
 end
