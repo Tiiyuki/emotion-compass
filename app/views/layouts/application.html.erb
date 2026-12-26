@@ -24,6 +24,18 @@
   </head>
 
   <body>
+    <% if notice.present? %>
+      <div class="flash-notice" role="status" data-turbo-temporary>
+        <%= notice %>
+      </div>
+    <% end %>
+
+    <% if alert.present? %>
+      <div class="flash-alert" role="alert" data-turbo-temporary>
+        <%= alert %>
+      </div>
+    <% end %>
+
     <%= yield %>
   </body>
 </html>
