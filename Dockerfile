@@ -5,6 +5,8 @@ RUN apt-get update -qq && \
     build-essential \
     libpq-dev \
     git \
+    chromium \
+    chromium-driver \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
