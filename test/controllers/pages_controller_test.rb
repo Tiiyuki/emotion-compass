@@ -7,9 +7,9 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", "自分の機嫌は、自分でとれる。"
   end
 
-  test "should get dashboard" do
+  test "redirects to sign in when dashboard is requested while signed out" do
     get dashboard_path
-    assert_response :success
-    assert_select "h1", "今、どんなことに悩んでいますか？"
+
+    assert_redirected_to new_user_session_path
   end
 end
