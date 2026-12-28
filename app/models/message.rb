@@ -69,7 +69,7 @@ class Message < ApplicationRecord
   def choice_answer_was_offered
     return unless user? && choice? && answer?
 
-    question = consultation&.messages&.where(role: :assistant, message_type: :question)&.order(created_at: :desc, id: :desc)&.first
+    question = consultation&.messages&.where(role: :assistant, message_type: :question)&.reorder(created_at: :desc, id: :desc)&.first
     unless question&.choices&.include?(content)
       errors.add(:content, "は直近の質問で提示された選択肢から選んでください。")
     end
