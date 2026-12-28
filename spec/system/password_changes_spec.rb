@@ -39,8 +39,10 @@ RSpec.describe "Password change", type: :system do
         expect(page).to have_content("パスワードを変更しました。")
         capture("a08_success", device)
         click_button "ログアウト"
-
-        visit new_user_session_path
+        expect(page).to have_current_path(root_path)
+        expect(page).to have_content("ログアウトしました。")
+        click_link "ログイン", exact: true
+        expect(page).to have_current_path(new_user_session_path)
         fill_in "メールアドレス", with: user.email
         fill_in "パスワード", with: "Test1234"
         click_button "ログイン"
