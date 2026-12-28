@@ -3,7 +3,7 @@
 
   <section class="settings-item" aria-labelledby="email-settings-heading">
     <h2 id="email-settings-heading">メールアドレス変更</h2>
-    <button type="button" disabled>変更</button>
+    <%= button_to "変更", edit_email_change_path, method: :get %>
   </section>
 
   <section class="settings-item" aria-labelledby="password-settings-heading">

@@ -15,7 +15,8 @@ RSpec.describe "Account settings", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("アカウント設定", "メールアドレス変更", "パスワード変更", "アカウント削除", "ログイン後トップ画面へ戻る")
-    expect(response.body.scan(/<button[^>]*disabled/).length).to eq(3)
+    expect(response.body).to include(edit_email_change_path)
+    expect(response.body.scan(/<button[^>]*disabled/).length).to eq(2)
     expect(response.body).to include("href=\"#{account_settings_path}\"")
   end
 end

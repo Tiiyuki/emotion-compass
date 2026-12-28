@@ -16,8 +16,16 @@ ja:
     attributes:
       user:
         email: "メールアドレス"
+        current_password: "現在のパスワード"
         password: "パスワード"
         password_confirmation: "パスワード（確認）"
+
+    errors:
+      models:
+        user:
+          attributes:
+            current_password:
+              invalid: "が正しくありません。"
 
   errors:
     format: "%{attribute}%{message}"
