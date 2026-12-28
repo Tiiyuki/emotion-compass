@@ -1,0 +1,21 @@
+<main class="auth-main">
+  <h1>メールアドレス変更</h1>
+  <p>現在のメールアドレス<br><%= @user.email_in_database %></p>
+
+  <%= form_with model: @user, url: email_change_path, method: :patch, html: { novalidate: true } do |f| %>
+    <%= render "devise/shared/error_messages", resource: @user %>
+    <div class="auth-field">
+      <%= f.label :email, "新しいメールアドレス" %>
+      <%= f.email_field :email, value: @new_email, autocomplete: "email", required: true %>
+    </div>
+    <div class="auth-field">
+      <%= f.label :current_password %>
+      <%= f.password_field :current_password, autocomplete: "current-password", required: true %>
+    </div>
+    <div class="auth-actions">
+      <%= f.submit "変更する", class: "auth-submit" %>
+    </div>
+  <% end %>
+
+  <div class="auth-links"><%= link_to "アカウント設定へ戻る", account_settings_path %></div>
+</main>

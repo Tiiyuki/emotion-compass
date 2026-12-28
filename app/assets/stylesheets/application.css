@@ -146,6 +146,7 @@
 }
 /* 認証画面 */
 .auth-main {
+  overflow-wrap: anywhere;
   max-width: 400px;
   margin: 0 auto;
   padding: 48px 24px;

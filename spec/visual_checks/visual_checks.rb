@@ -90,7 +90,8 @@ RSpec.describe "A02/A04/A05/A06 visual checks", type: :system do
         click_link "アカウント設定"
         expect(page).to have_current_path(account_settings_path)
         expect(page).to have_content("アカウント設定")
-        expect(page).to have_button("変更", disabled: true, count: 2)
+        expect(page).to have_button("変更", disabled: true, count: 1)
+        expect(page).to have_button("変更", disabled: false, count: 1)
         expect(page).to have_button("削除", disabled: true)
         expect(page).to have_link("ログイン後トップ画面へ戻る")
         capture("a06_account_settings")
@@ -138,6 +139,33 @@ RSpec.describe "A02/A04/A05/A06 visual checks", type: :system do
         capture("a06_unauthenticated_settings_redirect")
 
         expect(@layout_issues).to be_empty, @layout_issues.join("; ")
+      end
+
+      it "a07 visual flow" do
+        page.driver.browser.manage.window.resize_to(*screen_size)
+        user = create(:user)
+        visit new_user_session_path
+        fill_in "メールアドレス", with: user.email
+        fill_in "パスワード", with: user.password
+        click_button "ログイン"
+        expect(page).to have_current_path(dashboard_path)
+        click_link "アカウント設定"
+        capture("a07_settings")
+        click_button "変更"
+        expect(page).to have_content(user.email)
+        expect(page).to have_link("アカウント設定へ戻る", href: account_settings_path)
+        capture("a07_form")
+        fill_in "新しいメールアドレス", with: "new@example.com"
+        fill_in "現在のパスワード", with: "wrong"
+        click_button "変更する"
+        expect(page).to have_content("現在のパスワードが正しくありません。")
+        capture("a07_error")
+        fill_in "現在のパスワード", with: user.password
+        click_button "変更する"
+        expect(page).to have_current_path(account_settings_path)
+        expect(page).to have_content("メールアドレスを変更しました。")
+        capture("a07_success")
+        expect(@layout_issues).to be_empty
       end
     end
   end

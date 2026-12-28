@@ -21,4 +21,5 @@ Rails.application.routes.draw do
   resources :consultations, only: %i[ create show ]
 
   get "account_settings" => "account_settings#show", as: :account_settings
+  resource :email_change, only: %i[ edit update ]
 end
