@@ -24,6 +24,16 @@
   </head>
 
   <body>
+    <% if user_signed_in? %>
+      <header class="top-header">
+        <%= link_to "emotion-compass", dashboard_path, class: "logo" %>
+        <nav class="top-nav" aria-label="アカウントメニュー">
+          <%= link_to "アカウント設定", account_settings_path %>
+          <%= button_to "ログアウト", destroy_user_session_path, method: :delete %>
+        </nav>
+      </header>
+    <% end %>
+
     <% if notice.present? %>
       <div class="flash-notice" role="status" data-turbo-temporary>
         <%= notice %>
