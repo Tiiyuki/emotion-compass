@@ -51,6 +51,23 @@ RSpec.describe Message, type: :model do
     expect(described_class.new(consultation: consultation, role: :user, input_type: :free_text, content: "x", message_type: :question)).not_to be_valid
   end
 
+  it "checks choices on the latest question with timestamp and id ordering within the consultation" do
+    same_time = Time.zone.parse("2026-12-28 12:00:00")
+    first = described_class.create!(base.merge(content: "最初", choices: [ "旧A", "旧B" ], created_at: same_time))
+    latest = described_class.create!(base.merge(content: "次", choices: [ "新A", "新B" ], created_at: same_time))
+    expect(latest.id).to be > first.id
+
+    answer = described_class.new(consultation: consultation, role: :user, input_type: :choice, message_type: :answer, content: "新A")
+    expect(answer).to be_valid
+    answer.content = "旧A"
+    expect(answer).not_to be_valid
+
+    another = create(:consultation)
+    described_class.create!(base.merge(consultation: another, choices: [ "他A", "他B" ], created_at: same_time + 1.second))
+    answer.content = "他A"
+    expect(answer).not_to be_valid
+  end
+
   describe "database constraints" do
     it "enforces enum checks and rejects empty content" do
       now = Time.current
