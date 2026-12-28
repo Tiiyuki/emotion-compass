@@ -28,6 +28,27 @@ RSpec.describe "A02/A04/A05/A06 visual checks", type: :system do
       let(:device) { device_name }
       let(:screen_size) { dimensions }
 
+      it "b02 visual flow" do
+        page.driver.browser.manage.window.resize_to(*screen_size)
+        user = create(:user)
+        visit new_user_session_path
+        fill_in "メールアドレス", with: user.email
+        fill_in "パスワード", with: user.password
+        click_button "ログイン"
+        expect(page).to have_current_path(dashboard_path)
+        capture("b02_dashboard")
+        click_button "相談を始める"
+        path = consultation_path(user.consultations.in_progress.sole)
+        expect(page).to have_current_path(path)
+        expect(page).to have_content("AI相談チャット")
+        capture("b02_chat")
+        click_link "ログイン後トップ画面へ戻る"
+        click_button "相談を始める"
+        expect(page).to have_current_path(path)
+        capture("b02_resume")
+        expect(@layout_issues).to be_empty
+      end
+
       it "checks registration, settings, sessions and protected pages" do
         page.driver.browser.manage.window.resize_to(*screen_size)
         visit root_path
