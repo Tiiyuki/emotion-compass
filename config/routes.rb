@@ -18,4 +18,6 @@ Rails.application.routes.draw do
 
   # ログイン後トップ画面
   get "dashboard" => "pages#dashboard", as: :dashboard
+
+  get "account_settings" => "account_settings#show", as: :account_settings
 end
