@@ -3,7 +3,7 @@
 
   <nav class="top-nav">
     <button type="button" disabled>アカウント設定</button>
-    <button type="button" disabled>ログアウト</button>
+    <%= button_to "ログアウト", destroy_user_session_path, method: :delete %>
   </nav>
 </header>
 
