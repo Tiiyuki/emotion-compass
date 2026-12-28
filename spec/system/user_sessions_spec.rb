@@ -26,8 +26,8 @@ RSpec.describe "User sessions", type: :system do
     click_link "アカウント設定"
     expect(page).to have_current_path(account_settings_path)
     expect(page).to have_content("アカウント設定")
-    expect(page).to have_button("変更", disabled: true, count: 1)
-    expect(page).to have_button("変更", disabled: false, count: 1)
+    expect(page).to have_button("変更", disabled: true, count: 0)
+    expect(page).to have_button("変更", disabled: false, count: 2)
     expect(page).to have_button("削除", disabled: true)
     click_link "ログイン後トップ画面へ戻る"
     expect(page).to have_current_path(dashboard_path)

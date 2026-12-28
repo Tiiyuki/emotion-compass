@@ -22,4 +22,5 @@ Rails.application.routes.draw do
 
   get "account_settings" => "account_settings#show", as: :account_settings
   resource :email_change, only: %i[ edit update ]
+  resource :password_change, only: %i[ edit update ]
 end
