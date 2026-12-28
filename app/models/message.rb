@@ -2,6 +2,7 @@ class Message < ApplicationRecord
   belongs_to :consultation
   belongs_to :hypothesis, optional: true
   belongs_to :coping_proposal, optional: true
+  has_many :confirmed_facts
 
   enum :role, { user: 0, assistant: 1 }, validate: true
   enum :input_type, { choice: 0, free_text: 1 }, validate: { allow_nil: true }
