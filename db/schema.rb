@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -58,6 +58,37 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_130000) do
     t.check_constraint "feedback = ANY (ARRAY[0, 1, 2, 3])", name: "check_hypotheses_feedback"
   end
 
+  create_table "messages", force: :cascade do |t|
+    t.bigint "consultation_id", null: false
+    t.bigint "hypothesis_id"
+    t.bigint "coping_proposal_id"
+    t.integer "role", null: false
+    t.text "content", null: false
+    t.integer "input_type"
+    t.integer "message_type", null: false
+    t.jsonb "choices"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["consultation_id", "created_at", "id"], name: "index_messages_on_consultation_history"
+    t.index ["consultation_id"], name: "index_messages_on_consultation_id"
+    t.index ["coping_proposal_id"], name: "index_messages_on_coping_proposal_id"
+    t.index ["hypothesis_id"], name: "index_messages_on_hypothesis_id"
+    t.index ["hypothesis_id"], name: "unique_hypothesis_message", unique: true, where: "(message_type = 2)"
+    t.check_constraint "(message_type <> ALL (ARRAY[2, 3])) OR hypothesis_id IS NOT NULL", name: "check_messages_required_hypothesis"
+    t.check_constraint "(message_type <> ALL (ARRAY[6, 7])) OR coping_proposal_id IS NOT NULL", name: "check_messages_required_coping_proposal"
+    t.check_constraint "\nCASE\n    WHEN choices IS NULL THEN true\n    WHEN jsonb_typeof(choices) = 'array'::text THEN jsonb_array_length(choices) >= 2 AND jsonb_array_length(choices) <= 4\n    ELSE false\nEND", name: "check_messages_choices_count"
+    t.check_constraint "choices IS NULL OR NOT choices @> '[\"\"]'::jsonb", name: "check_messages_choices_no_empty_string"
+    t.check_constraint "choices IS NULL OR jsonb_typeof(choices) = 'array'::text AND NOT jsonb_path_exists(choices, 'strict $[*]?(@.type() != \"string\")'::jsonpath, '{}'::jsonb, true)", name: "check_messages_choices_elements"
+    t.check_constraint "choices IS NULL OR message_type = 0", name: "check_messages_message_type_choices"
+    t.check_constraint "content <> ''::text", name: "check_messages_content_not_empty"
+    t.check_constraint "hypothesis_id IS NULL OR coping_proposal_id IS NULL", name: "check_messages_hypothesis_or_proposal"
+    t.check_constraint "input_type IS NULL OR (input_type = ANY (ARRAY[0, 1]))", name: "check_messages_input_type"
+    t.check_constraint "message_type = ANY (ARRAY[0, 1, 2, 3, 4, 5, 6, 7])", name: "check_messages_message_type"
+    t.check_constraint "role = 0 AND (message_type = ANY (ARRAY[1, 3, 4, 7])) OR role = 1 AND (message_type = ANY (ARRAY[0, 2, 5, 6]))", name: "check_messages_role_message_type"
+    t.check_constraint "role = 0 AND input_type IS NOT NULL OR role = 1 AND input_type IS NULL", name: "check_messages_role_input_type"
+    t.check_constraint "role = ANY (ARRAY[0, 1])", name: "check_messages_role"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "email", null: false
     t.string "encrypted_password", null: false
@@ -70,4 +101,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_130000) do
   add_foreign_key "coping_proposals", "hypotheses"
   add_foreign_key "coping_suggestions", "coping_proposals"
   add_foreign_key "hypotheses", "consultations"
+  add_foreign_key "messages", "consultations"
+  add_foreign_key "messages", "coping_proposals"
+  add_foreign_key "messages", "hypotheses"
 end

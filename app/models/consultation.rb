@@ -1,6 +1,7 @@
 class Consultation < ApplicationRecord
   belongs_to :user
   has_many :hypotheses
+  has_many :messages, -> { order(:created_at, :id) }
 
   enum :status, { in_progress: 0, ended: 1 }, default: :in_progress
 
