@@ -1,5 +1,6 @@
 class CopingProposal < ApplicationRecord
   belongs_to :hypothesis
+  has_many :messages
   has_many :coping_suggestions, -> { order(:id) }, inverse_of: :coping_proposal, autosave: true
 
   # try は Active Support のメソッドと重なるため接頭辞を付ける。
