@@ -10,5 +10,6 @@ class ConsultationsController < ApplicationController
 
   def show
     @consultation = current_user.consultations.find(params[:id])
+    @messages = @consultation.messages
   end
 end
