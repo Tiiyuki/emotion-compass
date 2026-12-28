@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -25,6 +25,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_120000) do
     t.check_constraint "status = 0 AND ended_at IS NULL OR status = 1 AND ended_at IS NOT NULL", name: "consultations_status_matches_ended_at"
   end
 
+  create_table "hypotheses", force: :cascade do |t|
+    t.bigint "consultation_id", null: false
+    t.text "content", null: false
+    t.integer "feedback", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["consultation_id"], name: "index_hypotheses_on_consultation_id"
+    t.check_constraint "feedback = ANY (ARRAY[0, 1, 2, 3])", name: "check_hypotheses_feedback"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "email", null: false
     t.string "encrypted_password", null: false
@@ -34,4 +44,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_120000) do
   end
 
   add_foreign_key "consultations", "users"
+  add_foreign_key "hypotheses", "consultations"
 end

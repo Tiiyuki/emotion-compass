@@ -1,5 +1,6 @@
 class Consultation < ApplicationRecord
   belongs_to :user
+  has_many :hypotheses
 
   enum :status, { in_progress: 0, ended: 1 }, default: :in_progress
 
