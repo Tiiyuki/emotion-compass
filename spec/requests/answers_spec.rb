@@ -1,0 +1,60 @@
+require "rails_helper"
+
+RSpec.describe "Answers", type: :request do
+  let(:user) { create(:user) }
+  let(:chat) { create(:consultation, user: user) }
+  let(:question) { create(:message, :from_ai, consultation: chat, choices: %w[不安 緊張]) }
+  let(:client) { instance_double(Llm::OpenaiClient) }
+
+  before do
+    post user_session_path, params: { user: { email: user.email, password: user.password } }
+    allow(Llm::OpenaiClient).to receive(:new).and_return(client)
+  end
+
+  def answer(**params)
+    post consultation_answers_path(chat), params: params
+  end
+
+  it "shows the latest options, saves one answer and feeds it into the next question" do
+    question
+    get consultation_path(chat)
+    expect(response.body).to include("不安", "緊張")
+    expect(client).to receive(:generate).once do |input:, **|
+      expect(JSON.parse(input.last[:content])["history"].last["content"]).to eq("緊張")
+      text = { question: "いつですか？", example: "昨日", choices: %w[朝 夜] }.to_json
+      { "status" => "completed", "output" => [
+        { "type" => "message", "role" => "assistant", "content" => [ { "type" => "output_text", "text" => text } ] }
+      ] }
+    end
+    answer(turn: question.id, choice: "緊張")
+    expect(chat.messages.answer.sole).to be_choice
+    expect(chat.messages.last.choices).to eq(%w[朝 夜])
+    answer(turn: question.id, choice: "不安")
+    expect(response).to have_http_status(:conflict)
+  end
+
+  it "rejects tampering, missing values and nested values without generation" do
+    question
+    [ "その他", nil, [ "緊張" ] ].each do |choice|
+      expect { answer(turn: question.id, choice: choice) }.not_to change(Message, :count)
+      expect(response).to have_http_status(422)
+    end
+  end
+
+  it "keeps the answer on upstream failure and refuses replay" do
+    expect(client).to receive(:generate).once.and_raise(Llm::OpenaiClient::RequestError)
+    2.times { answer(turn: question.id, choice: "不安") }
+    expect(chat.messages.answer.sole.content).to eq("不安")
+    expect(response).to have_http_status(:conflict)
+  end
+
+  it "blocks foreign and closed consultations" do
+    post consultation_answers_path(create(:consultation)), params: { turn: 0, choice: "不安" }
+    expect(response).to have_http_status(:not_found)
+    question
+    chat.update!(status: :ended, ended_at: Time.current)
+    answer(turn: question.id, choice: "不安")
+    expect(response).to have_http_status(:conflict)
+    expect(chat.messages.answer).to be_empty
+  end
+end
