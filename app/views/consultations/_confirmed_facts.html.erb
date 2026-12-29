@@ -1,0 +1,25 @@
+<section>
+  <h2>確認済みの事実</h2>
+  <% available = @messages.select { |m| m.answer? && @facts.none? { |f| f.message_id == m.id } } %>
+  <% @facts.each do |fact| %>
+    <p><%= fact.content %></p>
+    <% if @consultation.in_progress? %>
+      <details>
+        <summary>この事実を訂正する</summary>
+        <% if available.empty? %>
+          <p>訂正内容を新しい回答として送信した後、ここで選んでください。</p>
+        <% else %>
+          <%= form_with url: consultation_confirmed_fact_path(@consultation, fact), method: :patch, class: "chat-answer" do |form| %>
+            <%= form.hidden_field :turn, value: @messages.last.id, id: nil %>
+            <%= form.hidden_field :previous_id, value: fact.message_id, id: nil %>
+            <%= form.hidden_field :confirm, value: "yes", id: nil %>
+            <% available.each do |message| %>
+              <label><%= form.radio_button :message_id, message.id, required: true, id: nil %> <%= message.content %></label>
+            <% end %>
+            <%= form.submit "選んだ回答で訂正を確定" %>
+          <% end %>
+        <% end %>
+      </details>
+    <% end %>
+  <% end %>
+</section>

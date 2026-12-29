@@ -3,6 +3,8 @@ class Consultation < ApplicationRecord
   has_many :hypotheses
   has_many :messages, -> { order(:created_at, :id) }
 
+  has_many :confirmed_facts, through: :messages
+
   enum :status, { in_progress: 0, ended: 1 }, default: :in_progress
 
   validates :status, presence: true

@@ -10,6 +10,10 @@
         <li class="message message-<%= message.role %>" data-message-id="<%= message.id %>">
           <span class="message-speaker"><%= message.user? ? "あなた" : "AI" %></span>
           <p><%= message.content %></p>
+          <% if @consultation.in_progress? && message.answer? && @facts.none? { |fact| fact.message_id == message.id } %>
+            <%= button_to "この回答を事実として確認", consultation_confirmed_facts_path(@consultation),
+                  params: { turn: @messages.last.id, message_id: message.id, confirm: "yes" } %>
+          <% end %>
         </li>
       <% end %>
     </ol>
@@ -39,6 +43,8 @@
             data: { turbo_submits_with: "質問を生成中…" } %>
     <% end %>
   <% end %>
+
+  <%= render "confirmed_facts" if @facts.any? %>
 
   <p class="settings-back"><%= link_to "ログイン後トップ画面へ戻る", dashboard_path %></p>
 </main>
