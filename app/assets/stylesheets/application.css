@@ -368,3 +368,24 @@
   border-radius: 0.6rem;
   cursor: pointer;
 }
+
+.chat-ending {
+  text-align: right;
+}
+
+.chat-ending dialog {
+  max-width: min(26rem, 80vw);
+  border: 0;
+  border-radius: 1rem;
+  text-align: center;
+}
+
+.chat-ending dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.chat-ending form button {
+  margin-top: 0.75rem;
+  background: #285547;
+  color: white;
+}
