@@ -1,5 +1,6 @@
 Rails.application.routes.draw do
   devise_for :users, controllers: {
+    sessions: "users/sessions",
     registrations: "users/registrations"
   }
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
@@ -17,4 +18,9 @@ Rails.application.routes.draw do
 
   # ログイン後トップ画面
   get "dashboard" => "pages#dashboard", as: :dashboard
+  resources :consultations, only: %i[ create show ]
+
+  get "account_settings" => "account_settings#show", as: :account_settings
+  resource :email_change, only: %i[ edit update ]
+  resource :password_change, only: %i[ edit update ]
 end

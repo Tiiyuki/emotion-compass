@@ -1,0 +1,19 @@
+<main class="chat-main" data-consultation-status="<%= @consultation.status %>">
+  <h1>AI相談チャット</h1>
+  <p class="chat-status"><%= @consultation.in_progress? ? "相談中" : "相談終了" %></p>
+
+  <% if @messages.empty? %>
+    <p class="chat-empty">この相談にはまだメッセージがありません。</p>
+  <% else %>
+    <ol class="message-history" aria-label="対話履歴">
+      <% @messages.each do |message| %>
+        <li class="message message-<%= message.role %>" data-message-id="<%= message.id %>">
+          <span class="message-speaker"><%= message.user? ? "あなた" : "AI" %></span>
+          <p><%= message.content %></p>
+        </li>
+      <% end %>
+    </ol>
+  <% end %>
+
+  <p class="settings-back"><%= link_to "ログイン後トップ画面へ戻る", dashboard_path %></p>
+</main>

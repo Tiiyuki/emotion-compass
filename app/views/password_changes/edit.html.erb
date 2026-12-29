@@ -1,0 +1,23 @@
+<main class="auth-main">
+  <h1>パスワード変更</h1>
+
+  <%= form_with model: @user, url: password_change_path, method: :patch, html: { novalidate: true } do |f| %>
+    <%= render "devise/shared/error_messages", resource: @user %>
+    <div class="auth-field">
+      <%= f.label :current_password %>
+      <%= f.password_field :current_password, autocomplete: "current-password", required: true %>
+    </div>
+    <div class="auth-field">
+      <%= f.label :password, "新しいパスワード" %>
+      <p class="auth-hint">6文字以上</p>
+      <%= f.password_field :password, autocomplete: "new-password", required: true %>
+    </div>
+    <div class="auth-field">
+      <%= f.label :password_confirmation, "新しいパスワード（確認）" %>
+      <%= f.password_field :password_confirmation, autocomplete: "new-password", required: true %>
+    </div>
+    <div class="auth-actions"><%= f.submit "変更する", class: "auth-submit" %></div>
+  <% end %>
+
+  <div class="auth-links"><%= link_to "アカウント設定へ戻る", account_settings_path %></div>
+</main>

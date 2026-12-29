@@ -1,12 +1,3 @@
-<header class="top-header">
-  <%= link_to "emotion-compass", dashboard_path, class: "logo" %>
-
-  <nav class="top-nav">
-    <button type="button" disabled>アカウント設定</button>
-    <button type="button" disabled>ログアウト</button>
-  </nav>
-</header>
-
 <main class="top-main">
   <h1>今、どんなことに悩んでいますか？</h1>
 
@@ -15,8 +6,6 @@
   </p>
 
   <div class="top-actions">
-    <button type="button" class="primary-button" disabled>
-      相談を始める
-    </button>
+    <%= button_to "相談を始める", consultations_path, class: "primary-button" %>
   </div>
 </main>
