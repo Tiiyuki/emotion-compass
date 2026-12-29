@@ -10,9 +10,17 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "confirmed_facts", force: :cascade do |t|
+    t.text "content", null: false
+    t.bigint "message_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["message_id"], name: "index_confirmed_facts_on_message_id"
+  end
 
   create_table "consultations", force: :cascade do |t|
     t.bigint "user_id", null: false
@@ -97,6 +105,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_140000) do
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 
+  add_foreign_key "confirmed_facts", "messages"
   add_foreign_key "consultations", "users"
   add_foreign_key "coping_proposals", "hypotheses"
   add_foreign_key "coping_suggestions", "coping_proposals"
