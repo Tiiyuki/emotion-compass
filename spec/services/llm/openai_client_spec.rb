@@ -17,7 +17,9 @@ RSpec.describe Llm::OpenaiClient do
       expect(request.path).to eq("/v1/responses")
       expect(request["Authorization"]).to eq("Bearer test-key")
       expect(request["Content-Type"]).to eq("application/json")
-      expect(JSON.parse(request.body)).to eq("model" => "test-model", "input" => "hello")
+      expect(JSON.parse(request.body)).to eq(
+        "model" => "test-model", "input" => "hello", "max_output_tokens" => 1024, "store" => false
+      )
       response
     end
 
@@ -32,10 +34,56 @@ RSpec.describe Llm::OpenaiClient do
       443,
       use_ssl: true,
       open_timeout: 5,
-      read_timeout: 30
+      read_timeout: 30,
+      max_retries: 0
     ).and_yield(connection)
 
     client.generate(model: "test-model", input: "hello")
+  end
+
+  it "sends the requested output limit and reasoning effort in one request" do
+    expect(connection).to receive(:request).once do |request|
+      expect(JSON.parse(request.body)).to eq(
+        "model" => "gpt-6-luna",
+        "input" => "Reply only with OK.",
+        "max_output_tokens" => 128,
+        "reasoning" => { "effort" => "none" },
+        "store" => false
+      )
+      response
+    end
+
+    client.generate(model: "gpt-6-luna", input: "Reply only with OK.", max_output_tokens: 128, reasoning_effort: "none")
+  end
+
+  it "rejects invalid output limits before connecting" do
+    [ nil, 0, -1, 1.5, "128", true ].each do |limit|
+      expect {
+        client.generate(model: "test-model", input: "hello", max_output_tokens: limit)
+      }.to raise_error(ArgumentError, "max_output_tokens must be a positive integer")
+    end
+    expect(http).not_to have_received(:start)
+  end
+
+  it "does not retry or retain the transport exception" do
+    expect(connection).to receive(:request).once.and_raise(IOError, "private transport details")
+
+    expect {
+      client.generate(model: "test-model", input: "hello")
+    }.to raise_error(described_class::RequestError, "OpenAI API request failed (IOError)") { |error|
+      expect(error.cause).to be_nil
+    }
+    expect(http).to have_received(:start).once
+  end
+
+  it "does not retain a parser exception containing response data" do
+    response.body = "private response data"
+
+    expect {
+      client.generate(model: "test-model", input: "hello")
+    }.to raise_error(described_class::ResponseError, "OpenAI API returned invalid JSON") { |error|
+      expect(error.cause).to be_nil
+    }
   end
 
   it "raises a configuration error when no API key is provided" do
