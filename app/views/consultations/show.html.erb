@@ -25,6 +25,14 @@
         <% end %>
       </div>
     <% end %>
+    <% if latest.nil? || latest.question? %>
+      <%= form_with url: consultation_answers_path(@consultation), class: "chat-answer" do |form| %>
+        <%= form.hidden_field :turn, value: latest&.id || 0 %>
+        <%= form.label :content, "自分の言葉で伝える" %>
+        <%= form.text_area :content, rows: 3, required: true %>
+        <%= form.submit "送信する", data: { turbo_submits_with: "質問を生成中…" } %>
+      <% end %>
+    <% end %>
     <% if latest.nil? || latest.answer? || latest.question? %>
       <%= button_to latest&.question? ? "質問を言い換える" : "質問を生成する",
             consultation_questions_path(@consultation), params: { turn: latest&.id || 0 },
