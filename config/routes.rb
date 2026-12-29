@@ -18,7 +18,9 @@ Rails.application.routes.draw do
 
   # ログイン後トップ画面
   get "dashboard" => "pages#dashboard", as: :dashboard
-  resources :consultations, only: %i[ create show ]
+  resources :consultations, only: %i[ create show ] do
+    resources :questions, only: :create
+  end
 
   get "account_settings" => "account_settings#show", as: :account_settings
   resource :email_change, only: %i[ edit update ]
