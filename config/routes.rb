@@ -21,6 +21,7 @@ Rails.application.routes.draw do
   resources :consultations, only: %i[ create show ] do
     resources :questions, only: :create
     resources :answers, only: :create
+    resources :confirmed_facts, only: %i[ create update ]
   end
 
   get "account_settings" => "account_settings#show", as: :account_settings

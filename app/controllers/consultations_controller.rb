@@ -11,5 +11,6 @@ class ConsultationsController < ApplicationController
   def show
     @consultation = current_user.consultations.find(params[:id])
     @messages = @consultation.messages
+    @facts = @consultation.confirmed_facts.to_a
   end
 end
