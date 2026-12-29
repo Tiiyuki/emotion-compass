@@ -86,7 +86,16 @@ jobs:
 
     steps:
       - name: Install packages
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libpq-dev libvips
+        run: |
+          locale | grep -E '^(LANG|LC_CTYPE|LC_ALL)='
+          locale charmap
+          if command -v fc-list >/dev/null; then
+            echo "Japanese font families before setup: $(fc-list :lang=ja family | wc -l)"
+          fi
+          sudo apt-get update && sudo apt-get install --no-install-recommends -y libpq-dev libvips fonts-noto-cjk
+          if command -v fc-match >/dev/null; then
+            fc-match 'sans-serif:lang=ja'
+          fi
 
       - name: Checkout code
         uses: actions/checkout@v6

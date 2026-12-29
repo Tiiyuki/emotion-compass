@@ -62,8 +62,7 @@ RSpec.describe "Dialog flow", type: :system do
       payload = event.payload
       responses << [ payload[:controller], payload[:action], payload[:status] ]
     end
-    fill_in "自分の言葉で伝える", with: "仕事が心配"
-    expect(page).to have_field("自分の言葉で伝える", with: "仕事が心配")
+    fill_first_answer
     ActiveSupport::Notifications.subscribed(record, "process_action.action_controller") do
       click_button "送信する"
       expect(page).to have_css(".message-assistant p", text: "どんな気持ちですか？", wait: 5)
@@ -74,5 +73,30 @@ RSpec.describe "Dialog flow", type: :system do
       warn "Dialog flow: HTTP=#{responses.inspect} generations=#{@generation_count} " \
            "saved=#{chat.messages.pluck(:message_type)} rendered=#{page.all('.message', wait: 0).size}"
     end
+  end
+
+  def fill_first_answer
+    if ENV["CI"]
+      page.execute_script(<<~JS)
+        const field = document.querySelector(".chat-answer textarea")
+        const events = { beforeinput: 0, input: 0, renders: 0 }
+        for (const name of ["beforeinput", "input"]) {
+          field.addEventListener(name, () => events[name]++)
+        }
+        document.addEventListener("turbo:render", () => events.renders++, { once: true })
+        window.dialogInputState = () => ({
+          ...events, length: field.value.length, focused: field === document.activeElement,
+          sameNode: field === document.querySelector(".chat-answer textarea"),
+          busy: document.documentElement.hasAttribute("aria-busy"),
+          charset: document.characterSet, language: navigator.language
+        })
+      JS
+    end
+    fill_in "自分の言葉で伝える", with: "仕事が心配"
+    warn "Dialog input: #{page.evaluate_script('window.dialogInputState?.()')}" if ENV["CI"]
+    expect(page).to have_field("自分の言葉で伝える", with: "仕事が心配")
+  rescue RSpec::Expectations::ExpectationNotMetError
+    warn "Dialog input failure: #{page.evaluate_script('window.dialogInputState?.()')}" if ENV["CI"]
+    raise
   end
 end
