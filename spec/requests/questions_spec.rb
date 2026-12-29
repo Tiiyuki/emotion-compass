@@ -46,6 +46,22 @@ RSpec.describe "Questions", type: :request do
     ask(answer.id)
   end
 
+  {
+    question: "どんな\u0000気持ちですか？",
+    example: "落ち\u0000着かない",
+    choices: [ "不安", "怒\u0000り" ]
+  }.each do |field, invalid_value|
+    it "rejects a NUL in #{field} without saving a question" do
+      payload[field] = invalid_value
+      expect(client).to receive(:generate).once.and_return(result)
+
+      expect { ask }.not_to change(Message, :count)
+      expect(response).to have_http_status(:see_other)
+      expect(response).to redirect_to(chat)
+      expect(flash[:alert]).to eq("質問を生成できませんでした。時間をおいて再度お試しください。")
+    end
+  end
+
   it "rejects invalid output and offers manual retry" do
     payload[:choices] = %w[a a]
     allow(client).to receive(:generate).and_return({}, result)
