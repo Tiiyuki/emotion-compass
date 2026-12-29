@@ -41,13 +41,17 @@ module Llm
       end
       data = JSON.parse(parts.first["text"])
       unless data.is_a?(Hash) && data["choices"].is_a?(Array) &&
-          data["choices"].all? { |c| c.is_a?(String) && c.present? && c == c.strip } &&
-          %w[question example].all? { |key| data[key].is_a?(String) && data[key].present? }
+          data["choices"].all? { |c| valid_text?(c) && c == c.strip } &&
+          %w[question example].all? { |key| valid_text?(data[key]) }
         raise OpenaiClient::ResponseError
       end
       data
     rescue JSON::ParserError
       raise OpenaiClient::ResponseError
+    end
+
+    def valid_text?(value)
+      value.is_a?(String) && value.present? && !value.include?("\u0000")
     end
   end
 end
