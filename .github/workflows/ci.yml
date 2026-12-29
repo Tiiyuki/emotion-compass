@@ -117,7 +117,17 @@ jobs:
           RAILS_ENV: test
           DATABASE_URL: postgres://postgres:postgres@localhost:5432
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+          SE_CHROMEDRIVER: ${{ steps.setup-chrome.outputs.chromedriver-path }}
         run: bundle exec rspec
+
+      - name: Keep failed RSpec screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rspec-failure-screenshots
+          path: tmp/capybara/failures_*.png
+          if-no-files-found: ignore
+          retention-days: 3
 
   system-test:
     runs-on: ubuntu-latest
