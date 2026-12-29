@@ -28,6 +28,8 @@ RSpec.describe "Dialog flow", type: :system do
     visit consultation_path(chat)
     fill_in "自分の言葉で伝える", with: "仕事が心配"
     click_button "送信する"
+    expect(page).to have_css(".message-assistant p", text: "どんな気持ちですか？", wait: 5)
+    expect(page).to have_css(".message-user p", text: "仕事が心配")
     click_button "この回答を事実として確認"
     expect(page).to have_content("確認済みの事実")
     click_button "緊張"
