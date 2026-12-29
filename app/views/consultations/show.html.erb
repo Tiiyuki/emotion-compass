@@ -15,5 +15,14 @@
     </ol>
   <% end %>
 
+  <% if @consultation.in_progress? %>
+    <% latest = @messages.last %>
+    <% if latest.nil? || latest.answer? || latest.question? %>
+      <%= button_to latest&.question? ? "質問を言い換える" : "質問を生成する",
+            consultation_questions_path(@consultation), params: { turn: latest&.id || 0 },
+            data: { turbo_submits_with: "質問を生成中…" } %>
+    <% end %>
+  <% end %>
+
   <p class="settings-back"><%= link_to "ログイン後トップ画面へ戻る", dashboard_path %></p>
 </main>
