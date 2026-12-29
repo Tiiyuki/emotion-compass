@@ -17,6 +17,14 @@
 
   <% if @consultation.in_progress? %>
     <% latest = @messages.last %>
+    <% if latest&.question? %>
+      <div class="chat-choices">
+        <% latest.choices&.each do |choice| %>
+          <%= button_to choice, consultation_answers_path(@consultation),
+                params: { turn: latest.id, choice: choice }, data: { turbo_submits_with: "質問を生成中…" } %>
+        <% end %>
+      </div>
+    <% end %>
     <% if latest.nil? || latest.answer? || latest.question? %>
       <%= button_to latest&.question? ? "質問を言い換える" : "質問を生成する",
             consultation_questions_path(@consultation), params: { turn: latest&.id || 0 },
