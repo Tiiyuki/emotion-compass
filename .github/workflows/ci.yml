@@ -125,7 +125,7 @@ jobs:
 
       - name: Keep failed RSpec screenshots
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rspec-failure-screenshots-${{ github.run_attempt }}
           path: tmp/capybara/failures_*.png
@@ -172,7 +172,7 @@ jobs:
         run: bin/rails db:test:prepare test:system
 
       - name: Keep screenshots from failed system tests
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: screenshots
