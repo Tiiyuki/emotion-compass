@@ -134,7 +134,7 @@ jobs:
             echo "::warning::Standalone browser input mismatch or probe error; RSpec remains required."
           fi
 
-      - name: Run RSpec
+      - name: Compare reused and fresh headless Chrome sessions
         env:
           RAILS_ENV: test
           OPENAI_API_KEY: ""
@@ -143,6 +143,7 @@ jobs:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
           SE_CHROMEDRIVER: ${{ steps.setup-chrome.outputs.chromedriver-path }}
           PARALLEL_WORKERS: "1"
+          BROWSER_DISPLAY: headless
         shell: bash
         run: |
           status=0
@@ -150,10 +151,10 @@ jobs:
           run_suite() {
             local suite=$1 result=0 image
             shift
-            local dest="tmp/rspec-failures/$BROWSER_DISPLAY/$suite"
-            echo "Running $BROWSER_DISPLAY / $suite"
-            "${runner[@]}" bundle exec rspec -r ./script/ci/browser_display.rb "$@" || result=$?
-            echo "- $BROWSER_DISPLAY / $suite: exit $result" >> "$GITHUB_STEP_SUMMARY"
+            local dest="tmp/rspec-failures/$BROWSER_SESSION/$suite"
+            echo "Running $BROWSER_SESSION / $suite"
+            bundle exec rspec -r ./script/ci/browser_display.rb "$@" || result=$?
+            echo "- $BROWSER_SESSION / $suite: exit $result" >> "$GITHUB_STEP_SUMMARY"
             if (( result != 0 )); then status=$result; fi
             for image in tmp/capybara/failures_*.png; do
               mkdir -p "$dest"
@@ -161,12 +162,8 @@ jobs:
             done
           }
 
-          for display in headless xvfb; do
-            export BROWSER_DISPLAY="$display"
-            runner=()
-            if [[ $display == xvfb ]]; then
-              runner=(xvfb-run -a -s "-screen 0 1600x1200x24")
-            fi
+          for mode in reuse fresh; do
+            export BROWSER_SESSION="$mode"
             run_suite isolated spec/system/dialog_flow_spec.rb
             run_suite full
           done
