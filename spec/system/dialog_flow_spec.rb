@@ -110,6 +110,9 @@ RSpec.describe "Dialog flow", type: :system do
             sameNode: field === document.querySelector(".chat-answer textarea"),
             buttonConnected: button.isConnected, disabled: button.disabled, centerTarget: target(hit),
             rect: [rect.x, rect.y, rect.width, rect.height], viewport: [innerWidth, innerHeight],
+            screen: [screen.width, screen.height], available: [screen.availWidth, screen.availHeight],
+            outer: [outerWidth, outerHeight], origin: [screenX, screenY],
+            devicePixelRatio, hasFocus: document.hasFocus(),
             ready: document.readyState, turbo: !!window.Turbo?.session?.started,
             busy: document.documentElement.hasAttribute("aria-busy"),
             charset: document.characterSet, language: navigator.language

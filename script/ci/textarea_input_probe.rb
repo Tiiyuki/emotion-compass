@@ -13,7 +13,7 @@ Capybara.register_driver(:ci_textarea_probe) do |app|
   options.add_argument("--headless")
   options.add_argument("--no-sandbox")
   options.add_argument("--disable-dev-shm-usage")
-  options.add_argument("--window-size=390,844")
+  options.add_argument("--disable-search-engine-choice-screen")
   service = Selenium::WebDriver::Chrome::Service.new(path: ENV.fetch("SE_CHROMEDRIVER"))
   Capybara::Selenium::Driver.new(app, browser: :chrome, options: options, service: service)
 end
@@ -23,20 +23,36 @@ cases = [
   [ "fill_in ASCII", "Hello123", :fill_in ],
   [ "fill_in Japanese", "仕事が心配", :fill_in ],
   [ "send_keys ASCII", "Hello123", :send_keys ],
-  [ "send_keys Japanese", "仕事が心配", :send_keys ]
+  [ "send_keys Japanese", "仕事が心配", :send_keys ],
+  [ "upper", "仕事が心配", :fill_in, 120 ],
+  [ "lower", "仕事が心配", :fill_in, 523.84375 ],
+  [ "scrolled", "仕事が心配", :fill_in, 523.84375 ]
 ].freeze
 
 success = true
 begin
-  caps = session.driver.browser.capabilities
+  # Match ActionDispatch::SystemTesting::Driver#register_selenium.
+  browser = session.driver.browser
+  browser.manage.window.size = Selenium::WebDriver::Dimension.new(390, 844)
+  caps = browser.capabilities
   driver_version = caps["chrome"]&.dig("chromedriverVersion")&.split&.first
   puts JSON.generate(probe: "versions", chrome: caps.browser_version, chromedriver: driver_version)
-  cases.each_with_index do |(name, input, method), index|
+  cases.each_with_index do |(name, input, method, top), index|
     # Unique document per case prevents earlier focus or value state from leaking.
+    layout = nil
+    if top
+      layout = <<~CSS
+        body { height: 1400px }
+        textarea, input { position: absolute; left: 24px; width: 327px; box-sizing: border-box }
+        textarea { top: #{top - 90}px; height: 80px }
+        input { top: #{top}px; height: 43px }
+      CSS
+    end
     html = <<~HTML
       <!doctype html>
       <html lang="ja"><meta charset="utf-8">
       <title>Input probe #{index}</title>
+      <style>#{layout}</style>
       <form action="about:blank" target="result">
         <label for="probe">Probe</label>
         <textarea id="probe" name="probe" rows="3" required></textarea>
@@ -62,6 +78,11 @@ begin
           });
         }
         window.probeState = () => ({
+          rect: document.querySelector("input").getBoundingClientRect().toJSON(),
+          screen: [screen.width, screen.height], available: [screen.availWidth, screen.availHeight],
+          outer: [outerWidth, outerHeight], origin: [screenX, screenY],
+          devicePixelRatio, hasFocus: document.hasFocus(),
+          viewport: [innerWidth, innerHeight], scrollY,
           counts, trusted, length: field.value.length,
           focused: document.activeElement === field,
           charset: document.characterSet,
@@ -81,6 +102,13 @@ begin
         field.native.send_keys(input)
       end
       result[:matches] = session.find_field("Probe").value == input
+      if name == "scrolled"
+        distance = session.evaluate_script("Math.round(#{top} + 21.5 - innerHeight / 2)")
+        browser.action.scroll_by(0, distance).perform
+        Selenium::WebDriver::Wait.new(timeout: Capybara.default_max_wait_time).until do
+          session.evaluate_script("Math.abs(scrollY - #{distance}) <= 1")
+        end
+      end
       result[:state] = session.evaluate_script("window.probeState()")
       session.click_button("送信する")
       result[:submission] = session.evaluate_script("window.submission")
