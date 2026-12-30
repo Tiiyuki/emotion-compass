@@ -142,21 +142,42 @@ jobs:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
           SE_CHROMEDRIVER: ${{ steps.setup-chrome.outputs.chromedriver-path }}
+          PARALLEL_WORKERS: "1"
+        shell: bash
         run: |
-          # Compare a fresh browser with the normal suite. Both runs are required.
           status=0
-          echo "B10 isolated"
-          bundle exec rspec spec/system/dialog_flow_spec.rb || status=$?
-          echo "Full RSpec suite"
-          bundle exec rspec || status=$?
+          shopt -s nullglob
+          run_suite() {
+            local suite=$1 result=0 image
+            shift
+            local dest="tmp/rspec-failures/$BROWSER_DISPLAY/$suite"
+            echo "Running $BROWSER_DISPLAY / $suite"
+            "${runner[@]}" bundle exec rspec -r ./script/ci/browser_display.rb "$@" || result=$?
+            echo "- $BROWSER_DISPLAY / $suite: exit $result" >> "$GITHUB_STEP_SUMMARY"
+            if (( result != 0 )); then status=$result; fi
+            for image in tmp/capybara/failures_*.png; do
+              mkdir -p "$dest"
+              mv "$image" "$dest/"
+            done
+          }
+
+          for display in headless xvfb; do
+            export BROWSER_DISPLAY="$display"
+            runner=()
+            if [[ $display == xvfb ]]; then
+              runner=(xvfb-run -a -s "-screen 0 1600x1200x24")
+            fi
+            run_suite isolated spec/system/dialog_flow_spec.rb
+            run_suite full
+          done
           exit "$status"
 
       - name: Keep failed RSpec screenshots
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: rspec-failure-screenshots
-          path: tmp/capybara/failures_*.png
+          name: rspec-failure-screenshots-${{ github.run_attempt }}
+          path: tmp/rspec-failures/*/*/failures_*.png
           if-no-files-found: ignore
           retention-days: 3
 
