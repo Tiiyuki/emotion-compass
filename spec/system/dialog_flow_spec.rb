@@ -29,7 +29,9 @@ RSpec.describe "Dialog flow", type: :system do
     expect(page).to have_current_path(dashboard_path)
     visit consultation_path(chat)
     submit_first_answer(chat)
+    warn "B10 before confirmation focus=#{page.evaluate_script('document.hasFocus()')}" if ENV["CHROME_PASSWORD_UI"]
     click_button "この回答を事実として確認"
+    warn "B10 after confirmation focus=#{page.evaluate_script('document.hasFocus()')}" if ENV["CHROME_PASSWORD_UI"]
     expect(page).to have_content("確認済みの事実")
     click_button "緊張"
     expect(page).to have_css(".message-user", count: 2)
