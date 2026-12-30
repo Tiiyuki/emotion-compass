@@ -16,16 +16,7 @@ RSpec.describe "Password change", type: :system do
       let(:screen_size) { size }
 
       it "changes the password and verifies both credentials" do
-        page.driver.browser.manage.window.resize_to(*screen_size)
-        user = create(:user)
-        visit new_user_session_path
-        fill_in "メールアドレス", with: user.email
-        fill_in "パスワード", with: "Test1234"
-        click_button "ログイン"
-        click_link "アカウント設定"
-        within("section[aria-labelledby=password-settings-heading]") { click_button "変更" }
-        expect(page).to have_current_path(edit_password_change_path)
-        expect(page).to have_field("現在のパスワード")
+        user = open_password_change_form
         expect(page).to have_field("新しいパスワード")
         expect(page).to have_field("新しいパスワード（確認）")
         expect(page).to have_link("アカウント設定へ戻る", href: account_settings_path)
@@ -58,14 +49,7 @@ RSpec.describe "Password change", type: :system do
       end
 
       it "shows validation errors and preserves the old password" do
-        page.driver.browser.manage.window.resize_to(*screen_size)
-        user = create(:user)
-        visit new_user_session_path
-        fill_in "メールアドレス", with: user.email
-        fill_in "パスワード", with: "Test1234"
-        click_button "ログイン"
-        click_link "アカウント設定"
-        within("section[aria-labelledby=password-settings-heading]") { click_button "変更" }
+        user = open_password_change_form
         fill_in "現在のパスワード", with: "wrong"
         fill_in "新しいパスワード", with: "short"
         fill_in "新しいパスワード（確認）", with: "mismatch"
@@ -78,6 +62,29 @@ RSpec.describe "Password change", type: :system do
         expect(user.reload.valid_password?("Test1234")).to be(true)
       end
     end
+  end
+
+  def open_password_change_form
+    browser = page.driver.browser
+    browser.manage.window.resize_to(*screen_size)
+    if ENV["CI"]
+      caps = browser.capabilities
+      driver = caps["chrome"]&.dig("chromedriverVersion")&.split&.first
+      warn "A08: Chrome=#{caps.browser_version} ChromeDriver=#{driver} width=#{screen_size.first}"
+    end
+
+    user = create(:user)
+    visit new_user_session_path
+    fill_in "メールアドレス", with: user.email
+    fill_in "パスワード", with: "Test1234"
+    click_button "ログイン"
+    expect(page).to have_current_path(dashboard_path)
+    click_link "アカウント設定"
+    expect(page).to have_current_path(account_settings_path)
+    within("section[aria-labelledby=password-settings-heading]") { click_button "変更" }
+    expect(page).to have_current_path(edit_password_change_path)
+    expect(page).to have_field("現在のパスワード")
+    user
   end
 
   def capture(name, device)
