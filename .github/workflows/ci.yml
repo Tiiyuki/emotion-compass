@@ -121,6 +121,19 @@ jobs:
           # REDIS_URL: redis://localhost:6379/0
         run: bin/rails db:test:prepare test
 
+      # This probe collects observations only. It does not replace or weaken RSpec.
+      - name: Diagnose standalone browser text input
+        env:
+          RAILS_ENV: test
+          BUNDLE_FROZEN: "true"
+          OPENAI_API_KEY: ""
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+          SE_CHROMEDRIVER: ${{ steps.setup-chrome.outputs.chromedriver-path }}
+        run: |
+          if ! bundle exec ruby script/ci/textarea_input_probe.rb; then
+            echo "::warning::Standalone browser input mismatch or probe error; RSpec remains required."
+          fi
+
       - name: Run RSpec
         env:
           RAILS_ENV: test
