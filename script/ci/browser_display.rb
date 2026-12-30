@@ -7,7 +7,15 @@ module BrowserDisplay
       options[:using] = :chrome
       @xvfb_size = options[:screen_size]
     end
-    super(driver, **options, &block).tap do
+    super(driver, **options) do |chrome|
+      block&.call(chrome)
+      # ChromeDriver creates a temporary profile for these test sessions.
+      if Rails.env.test? && options[:using] == :headless_chrome && ENV["CHROME_PASSWORD_UI"] == "suppressed"
+        chrome.add_preference("credentials_enable_service", false)
+        chrome.add_preference("credentials_enable_autosignin", false)
+        chrome.add_preference("profile.password_manager_leak_detection", false)
+      end
+    end.tap do
       @comparison_session = Capybara.current_session if driver == :selenium
       page.driver.browser.manage.window.resize_to(*@xvfb_size) if @xvfb_size
     end

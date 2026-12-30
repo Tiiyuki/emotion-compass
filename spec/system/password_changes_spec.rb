@@ -50,10 +50,25 @@ RSpec.describe "Password change", type: :system do
 
       it "shows validation errors and preserves the old password" do
         user = open_password_change_form
+        if ENV["CHROME_PASSWORD_UI"]
+          page.execute_script(<<~JS)
+            window.updateEvents = {}
+            window.updateObserver = new AbortController()
+            for (const type of ["beforeinput", "input", "click", "submit", "turbo:submit-start"]) {
+              document.addEventListener(type, () => {
+                window.updateEvents[type] = (window.updateEvents[type] || 0) + 1
+              }, { capture: true, passive: true, signal: window.updateObserver.signal })
+            }
+          JS
+        end
         fill_in "現在のパスワード", with: "wrong"
         fill_in "新しいパスワード", with: "short"
         fill_in "新しいパスワード（確認）", with: "mismatch"
         click_button "変更する"
+        if ENV["CHROME_PASSWORD_UI"]
+          page.execute_script("window.updateObserver?.abort()")
+          warn "A08 update events/focus=#{page.evaluate_script('[window.updateEvents, document.hasFocus()]').inspect}"
+        end
         expect(page).to have_content("現在のパスワードが正しくありません。")
         expect(page).to have_content("パスワードは6文字以上で入力してください。")
         capture("a08_error", device)
