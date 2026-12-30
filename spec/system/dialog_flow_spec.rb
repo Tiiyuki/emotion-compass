@@ -60,16 +60,17 @@ RSpec.describe "Dialog flow", type: :system do
     responses = []
     record = lambda do |event|
       payload = event.payload
-      responses << [ payload[:controller], payload[:action], payload[:status] ]
+      responses << [ event.name.split(".").first, payload[:controller], payload[:action], payload[:status] ]
     end
     fill_first_answer
-    ActiveSupport::Notifications.subscribed(record, "process_action.action_controller") do
-      click_button "送信する"
+    ActiveSupport::Notifications.subscribed(record, /\A(start_processing|process_action)\.action_controller\z/) do
+      within("form.chat-answer") { click_button "送信する", exact: true }
       expect(page).to have_css(".message-assistant p", text: "どんな気持ちですか？", wait: 5)
       expect(page).to have_css(".message-user p", text: "仕事が心配")
     end
   ensure
     if ENV["CI"] || $!
+      warn "Dialog submit: #{page.evaluate_script('window.dialogInputState?.(true)')}" if ENV["CI"]
       warn "Dialog flow: HTTP=#{responses.inspect} generations=#{@generation_count} " \
            "saved=#{chat.messages.pluck(:message_type)} rendered=#{page.all('.message', wait: 0).size}"
     end
@@ -79,17 +80,41 @@ RSpec.describe "Dialog flow", type: :system do
     if ENV["CI"]
       page.execute_script(<<~JS)
         const field = document.querySelector(".chat-answer textarea")
-        const events = { beforeinput: 0, input: 0, renders: 0 }
-        for (const name of ["beforeinput", "input"]) {
-          field.addEventListener(name, () => events[name]++)
+        const form = field.form
+        const button = form.querySelector('input[type="submit"]')
+        const stop = new AbortController()
+        const events = []
+        const target = node => node === button ? "send" : node === field ? "field" : node?.tagName
+        const counts = { beforeinput: 0, input: 0 }
+        const types = [...Object.keys(counts), "pointerdown", "pointerup", "click", "invalid", "submit",
+                       "turbo:submit-start", "turbo:before-fetch-request", "turbo:before-fetch-response",
+                       "turbo:fetch-request-error", "turbo:submit-end", "turbo:render"]
+        for (const type of types) {
+          document.addEventListener(type, event => {
+            if (type in counts) {
+              counts[type]++
+              return
+            }
+            const entry = [type, target(event.target)]
+            if (event.submitter) entry.push(target(event.submitter))
+            if (event.detail?.fetchResponse) entry.push(event.detail.fetchResponse.statusCode)
+            events.push(entry)
+          }, { capture: true, passive: true, signal: stop.signal })
         }
-        document.addEventListener("turbo:render", () => events.renders++, { once: true })
-        window.dialogInputState = () => ({
-          ...events, length: field.value.length, focused: field === document.activeElement,
-          sameNode: field === document.querySelector(".chat-answer textarea"),
-          busy: document.documentElement.hasAttribute("aria-busy"),
-          charset: document.characterSet, language: navigator.language
-        })
+        window.dialogInputState = finish => {
+          if (finish) stop.abort()
+          const rect = button.getBoundingClientRect()
+          const hit = button.isConnected && document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+          return {
+            counts, events, length: field.value.length, valid: field.validity.valid, focus: target(document.activeElement),
+            sameNode: field === document.querySelector(".chat-answer textarea"),
+            buttonConnected: button.isConnected, disabled: button.disabled, centerTarget: target(hit),
+            rect: [rect.x, rect.y, rect.width, rect.height], viewport: [innerWidth, innerHeight],
+            ready: document.readyState, turbo: !!window.Turbo?.session?.started,
+            busy: document.documentElement.hasAttribute("aria-busy"),
+            charset: document.characterSet, language: navigator.language
+          }
+        }
       JS
     end
     fill_in "自分の言葉で伝える", with: "仕事が心配"

@@ -37,10 +37,21 @@ begin
       <!doctype html>
       <html lang="ja"><meta charset="utf-8">
       <title>Input probe #{index}</title>
-      <label for="probe">Probe</label>
-      <textarea id="probe" rows="3" required></textarea>
+      <form action="about:blank" target="result">
+        <label for="probe">Probe</label>
+        <textarea id="probe" name="probe" rows="3" required></textarea>
+        <input type="submit" value="送信する">
+      </form>
+      <iframe name="result" hidden></iframe>
       <script>
         const field = document.querySelector("#probe");
+        const submission = [];
+        for (const type of ["pointerdown", "pointerup", "click", "invalid", "submit", "formdata"]) {
+          document.addEventListener(type, event => {
+            if (event.target !== field) submission.push(type);
+          }, true);
+        }
+        window.submission = submission;
         const names = ["keydown", "keyup", "beforeinput", "input", "compositionstart", "compositionend"];
         const counts = Object.fromEntries(names.map(name => [name, 0]));
         const trusted = Object.fromEntries(names.map(name => [name, 0]));
@@ -71,12 +82,14 @@ begin
       end
       result[:matches] = session.find_field("Probe").value == input
       result[:state] = session.evaluate_script("window.probeState()")
+      session.click_button("送信する")
+      result[:submission] = session.evaluate_script("window.submission")
     rescue StandardError => e
       # Error class only, to avoid logging driver internals or environment details.
       result[:error_class] = e.class.name
     end
     puts JSON.generate(result)
-    success = false unless result[:matches] && result[:state]
+    success = false unless result[:matches] && result[:state] && result[:submission]&.include?("formdata")
   end
 rescue Selenium::WebDriver::Error::WebDriverError, KeyError => e
   puts JSON.generate(probe: "startup", error_class: e.class.name)

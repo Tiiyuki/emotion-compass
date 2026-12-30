@@ -137,10 +137,19 @@ jobs:
       - name: Run RSpec
         env:
           RAILS_ENV: test
+          OPENAI_API_KEY: ""
+          BUNDLE_FROZEN: "true"
           DATABASE_URL: postgres://postgres:postgres@localhost:5432
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
           SE_CHROMEDRIVER: ${{ steps.setup-chrome.outputs.chromedriver-path }}
-        run: bundle exec rspec
+        run: |
+          # Compare a fresh browser with the normal suite. Both runs are required.
+          status=0
+          echo "B10 isolated"
+          bundle exec rspec spec/system/dialog_flow_spec.rb || status=$?
+          echo "Full RSpec suite"
+          bundle exec rspec || status=$?
+          exit "$status"
 
       - name: Keep failed RSpec screenshots
         if: failure()
