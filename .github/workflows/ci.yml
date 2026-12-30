@@ -112,7 +112,7 @@ jobs:
           # REDIS_URL: redis://localhost:6379/0
         run: bin/rails db:test:prepare test
 
-      - name: Compare RSpec on headless Chrome and Chrome under Xvfb
+      - name: Run RSpec
         env:
           RAILS_ENV: test
           DATABASE_URL: postgres://postgres:postgres@localhost:5432
@@ -121,14 +121,16 @@ jobs:
           BUNDLE_FROZEN: "true"
           OPENAI_API_KEY: ""
           PARALLEL_WORKERS: "1"
-        run: |
-          status=0
-          echo "Headless Chrome"
-          BROWSER_DISPLAY=headless bundle exec rspec -r ./script/ci/browser_display.rb || status=$?
-          echo "Chrome under Xvfb"
-          BROWSER_DISPLAY=xvfb xvfb-run -a -s "-screen 0 1600x1200x24" \
-            bundle exec rspec -r ./script/ci/browser_display.rb || status=$?
-          exit "$status"
+        run: bundle exec rspec -r ./script/ci/browser_display.rb
+
+      - name: Keep failed RSpec screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rspec-failure-screenshots-${{ github.run_attempt }}
+          path: tmp/capybara/failures_*.png
+          if-no-files-found: ignore
+          retention-days: 3
 
   system-test:
     runs-on: ubuntu-latest
