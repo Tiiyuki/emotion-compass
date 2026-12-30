@@ -112,12 +112,23 @@ jobs:
           # REDIS_URL: redis://localhost:6379/0
         run: bin/rails db:test:prepare test
 
-      - name: Run RSpec
+      - name: Compare RSpec on headless Chrome and Chrome under Xvfb
         env:
           RAILS_ENV: test
           DATABASE_URL: postgres://postgres:postgres@localhost:5432
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
-        run: bundle exec rspec
+          SE_CHROMEDRIVER: ${{ steps.setup-chrome.outputs.chromedriver-path }}
+          BUNDLE_FROZEN: "true"
+          OPENAI_API_KEY: ""
+          PARALLEL_WORKERS: "1"
+        run: |
+          status=0
+          echo "Headless Chrome"
+          BROWSER_DISPLAY=headless bundle exec rspec -r ./script/ci/browser_display.rb || status=$?
+          echo "Chrome under Xvfb"
+          BROWSER_DISPLAY=xvfb xvfb-run -a -s "-screen 0 1600x1200x24" \
+            bundle exec rspec -r ./script/ci/browser_display.rb || status=$?
+          exit "$status"
 
   system-test:
     runs-on: ubuntu-latest
