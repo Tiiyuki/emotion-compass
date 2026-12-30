@@ -81,10 +81,22 @@ RSpec.describe "Password change", type: :system do
     expect(page).to have_current_path(dashboard_path)
     click_link "アカウント設定"
     expect(page).to have_current_path(account_settings_path)
+    observing = ENV["BROWSER_SESSION"]
+    if observing
+      page.execute_script(<<~JS)
+        const section = document.querySelector("section[aria-labelledby=password-settings-heading]")
+        window.passwordEvents = []
+        for (const type of ["pointerdown", "pointerup", "click", "submit"]) {
+          section?.addEventListener(type, event => window.passwordEvents.push(event.type), true)
+        }
+      JS
+    end
     within("section[aria-labelledby=password-settings-heading]") { click_button "変更" }
     expect(page).to have_current_path(edit_password_change_path)
     expect(page).to have_field("現在のパスワード")
     user
+  ensure
+    warn "A08 change events=#{page.evaluate_script('window.passwordEvents').inspect}" if observing
   end
 
   def capture(name, device)

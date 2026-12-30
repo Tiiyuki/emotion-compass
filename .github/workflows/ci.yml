@@ -112,7 +112,7 @@ jobs:
           # REDIS_URL: redis://localhost:6379/0
         run: bin/rails db:test:prepare test
 
-      - name: Compare RSpec on headless Chrome and Chrome under Xvfb
+      - name: Compare reused and fresh headless Chrome sessions
         env:
           RAILS_ENV: test
           DATABASE_URL: postgres://postgres:postgres@localhost:5432
@@ -121,6 +121,7 @@ jobs:
           BUNDLE_FROZEN: "true"
           OPENAI_API_KEY: ""
           PARALLEL_WORKERS: "1"
+          BROWSER_DISPLAY: headless
         shell: bash
         run: |
           status=0
@@ -128,10 +129,10 @@ jobs:
           run_suite() {
             local suite=$1 result=0 image
             shift
-            local dest="tmp/rspec-failures/$BROWSER_DISPLAY/$suite"
-            echo "Running $BROWSER_DISPLAY / $suite"
-            "${runner[@]}" bundle exec rspec -r ./script/ci/browser_display.rb "$@" || result=$?
-            echo "- $BROWSER_DISPLAY / $suite: exit $result" >> "$GITHUB_STEP_SUMMARY"
+            local dest="tmp/rspec-failures/$BROWSER_SESSION/$suite"
+            echo "Running $BROWSER_SESSION / $suite"
+            bundle exec rspec -r ./script/ci/browser_display.rb "$@" || result=$?
+            echo "- $BROWSER_SESSION / $suite: exit $result" >> "$GITHUB_STEP_SUMMARY"
             if (( result != 0 )); then status=$result; fi
             for image in tmp/capybara/failures_*.png; do
               mkdir -p "$dest"
@@ -139,12 +140,8 @@ jobs:
             done
           }
 
-          for display in headless xvfb; do
-            export BROWSER_DISPLAY="$display"
-            runner=()
-            if [[ $display == xvfb ]]; then
-              runner=(xvfb-run -a -s "-screen 0 1600x1200x24")
-            fi
+          for mode in reuse fresh; do
+            export BROWSER_SESSION="$mode"
             run_suite full
           done
           exit "$status"
