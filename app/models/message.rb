@@ -18,6 +18,10 @@ class Message < ApplicationRecord
   validate :only_one_related_record
   validate :choice_answer_was_offered
 
+  def can_request_question?
+    question? || answer? || (feedback? && !hypothesis.accepted?)
+  end
+
   private
 
   def role_matches_message_type
