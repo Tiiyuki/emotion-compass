@@ -1,4 +1,4 @@
-<% if (latest.question? || latest.answer?) && @messages.any?(&:answer?) %>
+<% if latest.correction? || ((latest.question? || latest.answer?) && @messages.any?(&:answer?)) %>
   <%= button_to "悩みの背景を一緒に考える", consultation_hypotheses_path(@consultation),
         params: { turn: latest.id }, data: { turbo_submits_with: "仮説を生成中…" } %>
 <% end %>
@@ -13,4 +13,12 @@
   <p>この見方をもとに、試せそうな対処方法を考えましょう。</p>
 <% elsif latest.feedback? %>
   <p>別の角度から、もう少し気持ちを探ってみましょう。</p>
+<% end %>
+<% if latest.feedback? %>
+  <%= form_with url: consultation_corrections_path(@consultation), class: "chat-answer" do |form| %>
+    <%= form.hidden_field :turn, value: latest.id, id: nil %>
+    <%= form.label :correction, "この仮説で違うと感じるところ" %>
+    <%= form.text_area :correction, rows: 2, required: true %>
+    <%= form.submit "訂正を伝える" %>
+  <% end %>
 <% end %>
