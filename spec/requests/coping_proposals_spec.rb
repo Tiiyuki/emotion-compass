@@ -45,6 +45,28 @@ RSpec.describe "Coping proposals", type: :request do
     expect(hypothesis.coping_proposals.sole.coping_suggestions.size).to eq(2)
   end
 
+  it "rolls back both the group and its candidates if the proposal message fails" do
+    rate("accepted")
+    original_hypothesis = hypothesis.reload.attributes
+    original_history = chat.messages.reload.map(&:attributes)
+    expect(client).to receive(:generate).once.and_return(result(suggestions: items))
+
+    expect_any_instance_of(Message).to receive(:save!) do |message|
+      expect(message).to have_attributes(consultation_id: chat.id, role: "assistant", message_type: "coping_proposal")
+      saved = hypothesis.coping_proposals.reload.sole
+      expect(message.coping_proposal_id).to eq(saved.id)
+      expect(saved.coping_suggestions.pluck(:title)).to eq(items.pluck(:title))
+      raise ActiveRecord::RecordInvalid, message
+    end
+
+    expect { propose }.not_to change(CopingSuggestion, :count)
+    expect(response).to have_http_status(422)
+    expect(hypothesis.coping_proposals.reload).to be_empty
+    expect(hypothesis.reload.attributes).to eq(original_hypothesis)
+    expect(chat.messages.reload.map(&:attributes)).to eq(original_history)
+    expect(chat.messages.last).to be_feedback
+  end
+
   it "blocks an existing pending proposal even with a current turn" do
     rate("accepted")
     proposal = hypothesis.reload.coping_proposals.build
