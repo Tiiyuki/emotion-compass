@@ -33,6 +33,7 @@
 
   <% if @consultation.in_progress? %>
     <% latest = @messages.last %>
+    <%= render "reflection", latest: latest if latest %>
     <% if latest&.question? %>
       <div class="chat-choices">
         <% latest.choices&.each do |choice| %>
