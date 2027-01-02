@@ -24,6 +24,7 @@ Rails.application.routes.draw do
     resources :feedbacks, only: :create
     resources :corrections, only: :create
     resources :coping_proposals, only: :create
+    resources :coping_responses, only: :create
     resources :answers, only: :create
     resources :confirmed_facts, only: %i[ create update ]
     resource :ending, only: :create

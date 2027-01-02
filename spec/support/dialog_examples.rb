@@ -42,3 +42,19 @@ RSpec.shared_context "accepted interpretation" do
     post consultation_coping_proposals_path(chat), params: { turn: turn }
   end
 end
+
+RSpec.shared_context "pending proposal" do
+  include_context "accepted interpretation"
+  before do
+    rate("accepted")
+    allow(client).to receive(:generate).and_return(result(suggestions: items))
+    propose
+    @turn = chat.messages.last.id
+  end
+  let(:proposal) { hypothesis.coping_proposals.sole }
+  let(:candidate) { proposal.coping_suggestions.last }
+
+  def respond_to_proposal(response, **params)
+    post consultation_coping_responses_path(chat), params: { turn: @turn, response: response }.merge(params)
+  end
+end
