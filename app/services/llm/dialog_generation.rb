@@ -4,7 +4,9 @@ module Llm
 
     def generate_json(consultation, instructions, **context)
       history = consultation.messages.map { |m| m.slice(:id, :hypothesis_id, :role, :message_type, :content, :choices) }
-      facts = consultation.confirmed_facts.map { |fact| fact.slice(:message_id, :content) }
+      facts = consultation.confirmed_facts.pluck(:message_id, :content).map do |message_id, content|
+        { message_id: message_id, content: content }
+      end
       input = [
         { role: "developer", content: instructions },
         { role: "user", content: { history: history, confirmed_facts: facts, **context }.to_json }
