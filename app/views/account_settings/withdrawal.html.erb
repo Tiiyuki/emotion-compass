@@ -1,0 +1,15 @@
+<main class="auth-main">
+  <h1>アカウント削除の確認</h1>
+  <p>退会すると、アカウントとすべての相談履歴、確認した事実、仮説、対処方法が削除されます。元に戻すことはできません。</p>
+  <%= form_with url: user_registration_path, method: :delete do |form| %>
+    <div class="auth-field">
+      <%= form.label :current_password, "現在のパスワード" %>
+      <%= form.password_field :current_password, autocomplete: "current-password", required: true %>
+    </div>
+    <label><%= form.check_box :confirm, required: true %> 削除内容を確認しました</label>
+    <div class="auth-actions">
+      <%= form.submit "アカウントを削除して退会する", class: "auth-submit", data: { turbo_submits_with: "削除中…" } %>
+    </div>
+  <% end %>
+  <div class="auth-links"><%= link_to "キャンセル", account_settings_path %></div>
+</main>

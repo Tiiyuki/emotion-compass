@@ -26,6 +26,7 @@ Rails.application.routes.draw do
   end
 
   get "account_settings" => "account_settings#show", as: :account_settings
+  get "account_settings/withdrawal" => "account_settings#withdrawal", as: :withdrawal
   resource :email_change, only: %i[ edit update ]
   resource :password_change, only: %i[ edit update ]
 end

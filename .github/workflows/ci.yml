@@ -86,16 +86,7 @@ jobs:
 
     steps:
       - name: Install packages
-        run: |
-          locale | grep -E '^(LANG|LC_CTYPE|LC_ALL)='
-          locale charmap
-          if command -v fc-list >/dev/null; then
-            echo "Japanese font families before setup: $(fc-list :lang=ja family | wc -l)"
-          fi
-          sudo apt-get update && sudo apt-get install --no-install-recommends -y libpq-dev libvips fonts-noto-cjk
-          if command -v fc-match >/dev/null; then
-            fc-match 'sans-serif:lang=ja'
-          fi
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libpq-dev libvips
 
       - name: Checkout code
         uses: actions/checkout@v6
@@ -105,12 +96,12 @@ jobs:
         with:
           bundler-cache: true
 
-      # Match local Chromium 156 for Japanese input and avoid the Chrome 158 Capybara reset issue.
+      # Temporary compatibility pin until the Capybara Chrome 158 reset fix is released.
       - name: Set up Chrome and matching ChromeDriver for system specs
         uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4
         id: setup-chrome
         with:
-          chrome-version: "156.0.8078.80"
+          chrome-version: "157.0.8103.78"
           install-chromedriver: true
 
       - name: Run tests
@@ -121,61 +112,23 @@ jobs:
           # REDIS_URL: redis://localhost:6379/0
         run: bin/rails db:test:prepare test
 
-      # This probe collects observations only. It does not replace or weaken RSpec.
-      - name: Diagnose standalone browser text input
+      - name: Run RSpec
         env:
           RAILS_ENV: test
-          BUNDLE_FROZEN: "true"
-          OPENAI_API_KEY: ""
-          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
-          SE_CHROMEDRIVER: ${{ steps.setup-chrome.outputs.chromedriver-path }}
-        run: |
-          if ! bundle exec ruby script/ci/textarea_input_probe.rb; then
-            echo "::warning::Standalone browser input mismatch or probe error; RSpec remains required."
-          fi
-
-      - name: Compare Chrome password prompts in headless RSpec
-        env:
-          RAILS_ENV: test
-          OPENAI_API_KEY: ""
-          BUNDLE_FROZEN: "true"
           DATABASE_URL: postgres://postgres:postgres@localhost:5432
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
           SE_CHROMEDRIVER: ${{ steps.setup-chrome.outputs.chromedriver-path }}
+          BUNDLE_FROZEN: "true"
+          OPENAI_API_KEY: ""
           PARALLEL_WORKERS: "1"
-          BROWSER_DISPLAY: headless
-          BROWSER_SESSION: reuse
-        shell: bash
-        run: |
-          status=0
-          shopt -s nullglob
-          run_suite() {
-            local suite=$1 result=0 image
-            shift
-            local dest="tmp/rspec-failures/$CHROME_PASSWORD_UI/$suite"
-            echo "Running $CHROME_PASSWORD_UI / $suite"
-            bundle exec rspec -r ./script/ci/browser_display.rb "$@" || result=$?
-            echo "- $CHROME_PASSWORD_UI / $suite: exit $result" >> "$GITHUB_STEP_SUMMARY"
-            if (( result != 0 )); then status=$result; fi
-            for image in tmp/capybara/failures_*.png; do
-              mkdir -p "$dest"
-              mv "$image" "$dest/"
-            done
-          }
-
-          for mode in default suppressed; do
-            export CHROME_PASSWORD_UI="$mode"
-            run_suite isolated spec/system/dialog_flow_spec.rb
-            run_suite full
-          done
-          exit "$status"
+        run: bundle exec rspec -r ./script/ci/browser_display.rb
 
       - name: Keep failed RSpec screenshots
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: rspec-failure-screenshots-${{ github.run_attempt }}
-          path: tmp/rspec-failures/*/*/failures_*.png
+          path: tmp/capybara/failures_*.png
           if-no-files-found: ignore
           retention-days: 3
 
