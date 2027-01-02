@@ -1,6 +1,18 @@
 <main class="chat-main" data-consultation-status="<%= @consultation.status %>">
   <h1>AI相談チャット</h1>
   <p class="chat-status"><%= @consultation.in_progress? ? "相談中" : "相談終了" %></p>
+  <% if @consultation.in_progress? %>
+    <div class="chat-ending" data-controller="ending" data-action="turbo:before-cache@document->ending#close">
+      <button type="button" data-action="ending#open">相談を終了</button>
+      <dialog data-ending-target="dialog" aria-labelledby="ending-title">
+        <h2 id="ending-title">相談を終了しますか？</h2>
+        <p>終了後はこの相談に回答を追加できません。</p>
+        <button type="button" data-action="ending#close" autofocus>相談を続ける</button>
+        <%= button_to "相談を終了する", consultation_ending_path(@consultation),
+              params: { turn: @messages.last&.id || 0, confirm: "yes" } %>
+      </dialog>
+    </div>
+  <% end %>
 
   <% if @messages.empty? %>
     <p class="chat-empty">この相談にはまだメッセージがありません。</p>
