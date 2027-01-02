@@ -50,25 +50,10 @@ RSpec.describe "Password change", type: :system do
 
       it "shows validation errors and preserves the old password" do
         user = open_password_change_form
-        if ENV["CHROME_PASSWORD_UI"]
-          page.execute_script(<<~JS)
-            window.updateEvents = {}
-            window.updateObserver = new AbortController()
-            for (const type of ["beforeinput", "input", "click", "submit", "turbo:submit-start"]) {
-              document.addEventListener(type, () => {
-                window.updateEvents[type] = (window.updateEvents[type] || 0) + 1
-              }, { capture: true, passive: true, signal: window.updateObserver.signal })
-            }
-          JS
-        end
         fill_in "現在のパスワード", with: "wrong"
         fill_in "新しいパスワード", with: "short"
         fill_in "新しいパスワード（確認）", with: "mismatch"
         click_button "変更する"
-        if ENV["CHROME_PASSWORD_UI"]
-          page.execute_script("window.updateObserver?.abort()")
-          warn "A08 update events/focus=#{page.evaluate_script('[window.updateEvents, document.hasFocus()]').inspect}"
-        end
         expect(page).to have_content("現在のパスワードが正しくありません。")
         expect(page).to have_content("パスワードは6文字以上で入力してください。")
         capture("a08_error", device)
@@ -82,11 +67,6 @@ RSpec.describe "Password change", type: :system do
   def open_password_change_form
     browser = page.driver.browser
     browser.manage.window.resize_to(*screen_size)
-    if ENV["CI"]
-      caps = browser.capabilities
-      driver = caps["chrome"]&.dig("chromedriverVersion")&.split&.first
-      warn "A08: Chrome=#{caps.browser_version} ChromeDriver=#{driver} width=#{screen_size.first}"
-    end
 
     user = create(:user)
     visit new_user_session_path
@@ -96,22 +76,10 @@ RSpec.describe "Password change", type: :system do
     expect(page).to have_current_path(dashboard_path)
     click_link "アカウント設定"
     expect(page).to have_current_path(account_settings_path)
-    observing = ENV["BROWSER_SESSION"]
-    if observing
-      page.execute_script(<<~JS)
-        const section = document.querySelector("section[aria-labelledby=password-settings-heading]")
-        window.passwordEvents = []
-        for (const type of ["pointerdown", "pointerup", "click", "submit"]) {
-          section?.addEventListener(type, event => window.passwordEvents.push(event.type), true)
-        }
-      JS
-    end
     within("section[aria-labelledby=password-settings-heading]") { click_button "変更" }
     expect(page).to have_current_path(edit_password_change_path)
     expect(page).to have_field("現在のパスワード")
     user
-  ensure
-    warn "A08 change events=#{page.evaluate_script('window.passwordEvents').inspect}" if observing
   end
 
   def capture(name, device)

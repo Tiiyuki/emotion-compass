@@ -112,7 +112,7 @@ jobs:
           # REDIS_URL: redis://localhost:6379/0
         run: bin/rails db:test:prepare test
 
-      - name: Compare Chrome password prompts in headless RSpec
+      - name: Run RSpec
         env:
           RAILS_ENV: test
           DATABASE_URL: postgres://postgres:postgres@localhost:5432
@@ -121,38 +121,14 @@ jobs:
           BUNDLE_FROZEN: "true"
           OPENAI_API_KEY: ""
           PARALLEL_WORKERS: "1"
-          BROWSER_DISPLAY: headless
-          BROWSER_SESSION: reuse
-        shell: bash
-        run: |
-          status=0
-          shopt -s nullglob
-          run_suite() {
-            local suite=$1 result=0 image
-            shift
-            local dest="tmp/rspec-failures/$CHROME_PASSWORD_UI/$suite"
-            echo "Running $CHROME_PASSWORD_UI / $suite"
-            bundle exec rspec -r ./script/ci/browser_display.rb "$@" || result=$?
-            echo "- $CHROME_PASSWORD_UI / $suite: exit $result" >> "$GITHUB_STEP_SUMMARY"
-            if (( result != 0 )); then status=$result; fi
-            for image in tmp/capybara/failures_*.png; do
-              mkdir -p "$dest"
-              mv "$image" "$dest/"
-            done
-          }
-
-          for mode in default suppressed; do
-            export CHROME_PASSWORD_UI="$mode"
-            run_suite full
-          done
-          exit "$status"
+        run: bundle exec rspec -r ./script/ci/browser_display.rb
 
       - name: Keep failed RSpec screenshots
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: rspec-failure-screenshots-${{ github.run_attempt }}
-          path: tmp/rspec-failures/*/*/failures_*.png
+          path: tmp/capybara/failures_*.png
           if-no-files-found: ignore
           retention-days: 3
 
