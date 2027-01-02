@@ -1,7 +1,7 @@
 class HypothesesController < ConsultationActionsController
   def create
     with_current_turn do |latest|
-      return head :conflict unless (latest&.question? || latest&.answer?) && @consultation.messages.answer.exists?
+      return head :conflict unless latest&.correction? || ((latest&.question? || latest&.answer?) && @consultation.messages.answer.exists?)
 
       content = Llm::HypothesisGenerator.new.call(@consultation)
       hypothesis = @consultation.hypotheses.create!(content: content)

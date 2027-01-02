@@ -12,6 +12,15 @@ RSpec.describe Message, type: :model do
   end
   let(:base) { { consultation: consultation, role: :assistant, content: "質問です", message_type: :question } }
 
+  it "requires corrections to reference a hypothesis from the same consultation" do
+    correction = build(:message, :from_user, consultation: consultation, message_type: :correction)
+    expect(correction).not_to be_valid
+    correction.hypothesis = create(:hypothesis, consultation: other_consultation)
+    expect(correction).not_to be_valid
+    correction.hypothesis = hypothesis
+    expect(correction).to be_valid
+  end
+
   it "stores enums, optional fields and choices in chronological id order" do
     first = described_class.create!(base.merge(choices: [ "はい", "いいえ" ]))
     second = described_class.create!(consultation: consultation, role: :user, content: "自由入力", input_type: :free_text, message_type: :answer)

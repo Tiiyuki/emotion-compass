@@ -19,7 +19,7 @@ class Message < ApplicationRecord
   validate :choice_answer_was_offered
 
   def can_request_question?
-    question? || answer? || (feedback? && !hypothesis.accepted?)
+    question? || answer? || correction? || (feedback? && !hypothesis.accepted?)
   end
 
   private
@@ -63,7 +63,7 @@ class Message < ApplicationRecord
     if hypothesis_id.present? && coping_proposal_id.present?
       errors.add(:base, "仮説と対処方法は同時に指定できません。")
     end
-    if %w[hypothesis feedback].include?(message_type) && hypothesis_id.blank?
+    if %w[hypothesis feedback correction].include?(message_type) && hypothesis_id.blank?
       errors.add(:hypothesis, :blank)
     end
     if %w[coping_proposal coping_response].include?(message_type) && coping_proposal_id.blank?
