@@ -11,6 +11,8 @@
   </div>
 <% elsif latest.feedback? && latest.hypothesis.accepted? %>
   <p>この見方をもとに、試せそうな対処方法を考えましょう。</p>
+  <%= button_to "対処方法を提案してもらう", consultation_coping_proposals_path(@consultation),
+        params: { turn: latest.id }, data: { turbo_submits_with: "対処方法を生成中…" } %>
 <% elsif latest.feedback? %>
   <p>別の角度から、もう少し気持ちを探ってみましょう。</p>
 <% end %>

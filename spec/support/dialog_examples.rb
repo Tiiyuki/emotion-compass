@@ -28,3 +28,17 @@ RSpec.shared_context "hypothesis review" do
     post consultation_feedbacks_path(chat), params: { turn: interpretation.id, rating: value }
   end
 end
+
+RSpec.shared_context "accepted interpretation" do
+  include_context "hypothesis review"
+  let(:items) do
+    [
+      { category: "emotional", title: "ひと息つく", content: "窓の外を眺める" },
+      { category: "problem", title: "予定の整理", content: "今日やることを一つ書く" }
+    ]
+  end
+
+  def propose(turn = chat.messages.last.id)
+    post consultation_coping_proposals_path(chat), params: { turn: turn }
+  end
+end
