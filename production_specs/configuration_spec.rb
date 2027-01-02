@@ -11,6 +11,14 @@ RSpec.describe ProductionChecks do
     allow(Net::HTTP).to receive(:start).and_raise("Unexpected HTTP request")
   end
 
+  it "decodes binary HTML using the HTTP charset without a meta charset" do
+    response = Net::HTTPOK.new("1.1", "200", "OK")
+    response["Content-Type"] = "text/html; charset=utf-8"
+    allow(response).to receive(:body).and_return("<html><body><h1>新規登録</h1></body></html>".b)
+
+    expect(ProductionChecks.parse_html(response).at_css("h1").text).to eq("新規登録")
+  end
+
   it "refuses a missing write flag before any interaction or browser setup" do
     allow(ENV).to receive(:[]).and_call_original
     allow(ENV).to receive(:[]).with("ALLOW_PRODUCTION_WRITE_TESTS").and_return(nil)
