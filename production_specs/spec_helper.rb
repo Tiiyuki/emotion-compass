@@ -1,6 +1,7 @@
 require "capybara"
 require "capybara/rspec"
 require "net/http"
+require "nokogiri"
 require "securerandom"
 require "selenium-webdriver"
 require "uri"
@@ -59,6 +60,10 @@ module ProductionChecks
       sleep [ 2**(attempt - 1), 8 ].min
       retry
     end
+  end
+
+  def self.parse_html(response)
+    Nokogiri::HTML(response.body, nil, response.type_params.fetch("charset"))
   end
 
   def self.wait_until_ready!
