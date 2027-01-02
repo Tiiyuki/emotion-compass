@@ -13,3 +13,11 @@
     <% end %>
   </section>
 <% end %>
+<% if selectable %>
+  <div class="chat-choices">
+    <%= button_to "別の方法がいい", consultation_coping_responses_path(@consultation),
+          params: { turn: message.id, response: "another" }, data: { turbo_submits_with: "別の方法を生成中…" } %>
+    <%= button_to "今は考えたくない", consultation_coping_responses_path(@consultation),
+          params: { turn: message.id, response: "defer" } %>
+  </div>
+<% end %>
