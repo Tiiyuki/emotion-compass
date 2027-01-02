@@ -19,7 +19,7 @@ class Message < ApplicationRecord
   validate :choice_answer_was_offered
 
   def can_request_question?
-    question? || answer? || correction? || (feedback? && !hypothesis.accepted?)
+    question? || answer? || correction? || coping_response? || (feedback? && !hypothesis.accepted?)
   end
 
   private
