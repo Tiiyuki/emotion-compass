@@ -10,7 +10,22 @@ class ConsultationsController < ApplicationController
 
   def show
     @consultation = current_user.consultations.find(params[:id])
-    @messages = @consultation.messages.preload(coping_proposal: :coping_suggestions)
-    @facts = @consultation.confirmed_facts.to_a
+    @messages = @consultation.messages.to_a
+    ActiveRecord::Associations::Preloader.new(
+      records: @messages.select(&:coping_proposal?), associations: { coping_proposal: :coping_suggestions }
+    ).call
+    preload_latest(@messages.last) if @consultation.in_progress? && @messages.any?
+    @facts = @consultation.confirmed_facts.select(:id, :message_id, :content).to_a
+  end
+
+  private
+
+  def preload_latest(message)
+    association = if message.hypothesis? || message.feedback?
+      :hypothesis
+    elsif message.coping_response? || message.coping_proposal?
+      { coping_proposal: :hypothesis }
+    end
+    ActiveRecord::Associations::Preloader.new(records: [ message ], associations: association).call if association
   end
 end

@@ -32,6 +32,28 @@ RSpec.describe "Consultation history", type: :request do
     expect(response.body).not_to include("<script>alert(1)</script>")
   end
 
+  it "renders multiple proposal groups and confirmed facts without Bullet warnings" do
+    post user_session_path, params: { user: { email: user.email, password: user.password } }
+    2.times do |index|
+      answer = create(:message, :from_user, consultation: consultation, content: "回答#{index}")
+      ConfirmedFact.register_for(consultation: consultation, message: answer, content: answer.content)
+      hypothesis = create(:hypothesis, consultation: consultation, feedback: :accepted)
+      consultation.messages.create!(role: :assistant, message_type: :hypothesis, hypothesis: hypothesis, content: hypothesis.content)
+      proposal = hypothesis.coping_proposals.build(response: index.zero? ? :defer : :pending)
+      %i[emotional problem].each do |category|
+        proposal.coping_suggestions.build(category: category, title: "候補#{index}", content: "方法")
+      end
+      proposal.save!
+      consultation.messages.create!(role: :assistant, message_type: :coping_proposal, coping_proposal: proposal, content: "提案")
+    end
+
+    expect(Bullet.enable?).to be(true)
+    get consultation_path(consultation)
+    expect(response).to have_http_status(:ok)
+    expect(response.body.scan('class="coping-option"').size).to eq(4)
+    expect(response.body).to include("確認済みの事実", "候補0", "候補1")
+  end
+
   it "shows the ended consultation state and keeps existing history" do
     finished = create(:consultation, :ended, user: user, ended_at: Time.current)
     create(:message, :from_ai, consultation: finished, content: "保存済み")
