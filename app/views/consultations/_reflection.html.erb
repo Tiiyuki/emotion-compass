@@ -16,7 +16,7 @@
 <% elsif latest.feedback? %>
   <p>別の角度から、もう少し気持ちを探ってみましょう。</p>
 <% end %>
-<% if latest.feedback? %>
+<% if latest.correctable_hypothesis %>
   <%= form_with url: consultation_corrections_path(@consultation), class: "chat-answer" do |form| %>
     <%= form.hidden_field :turn, value: latest.id, id: nil %>
     <%= form.label :correction, "この仮説で違うと感じるところ" %>
