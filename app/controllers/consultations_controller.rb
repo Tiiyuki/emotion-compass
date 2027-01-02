@@ -10,7 +10,7 @@ class ConsultationsController < ApplicationController
 
   def show
     @consultation = current_user.consultations.find(params[:id])
-    @messages = @consultation.messages
+    @messages = @consultation.messages.preload(coping_proposal: :coping_suggestions)
     @facts = @consultation.confirmed_facts.to_a
   end
 end

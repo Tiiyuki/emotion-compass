@@ -1,0 +1,8 @@
+<% proposal = message.coping_proposal %>
+<% proposal.coping_suggestions.each do |candidate| %>
+  <section class="coping-option">
+    <small><%= candidate.emotional? ? "感情面" : "問題解決面" %></small>
+    <h3><%= candidate.title %></h3>
+    <p><%= candidate.content %></p>
+  </section>
+<% end %>

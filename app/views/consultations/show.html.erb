@@ -22,6 +22,7 @@
         <li class="message message-<%= message.role %>" data-message-id="<%= message.id %>">
           <span class="message-speaker"><%= message.user? ? "あなた" : "AI" %></span>
           <p><%= message.content %></p>
+          <%= render "proposal", message: message if message.coping_proposal? %>
           <% if @consultation.in_progress? && message.answer? && @facts.none? { |fact| fact.message_id == message.id } %>
             <%= button_to "この回答を事実として確認", consultation_confirmed_facts_path(@consultation),
                   params: { turn: @messages.last.id, message_id: message.id, confirm: "yes" } %>
