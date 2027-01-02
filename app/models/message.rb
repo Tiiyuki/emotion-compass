@@ -18,6 +18,11 @@ class Message < ApplicationRecord
   validate :only_one_related_record
   validate :choice_answer_was_offered
 
+  def correctable_hypothesis
+    return hypothesis if feedback?
+    coping_proposal.hypothesis if coping_proposal? || coping_response?
+  end
+
   def can_request_question?
     question? || answer? || correction? || coping_response? || (feedback? && !hypothesis.accepted?)
   end

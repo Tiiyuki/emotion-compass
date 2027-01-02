@@ -1,4 +1,7 @@
 <% proposal = message.coping_proposal %>
+<% if proposal.response_invalidated? %>
+  <strong>仮説が訂正されたため、この提案は選択できません。</strong>
+<% end %>
 <% selectable = @consultation.in_progress? && message == @messages.last && proposal.response_pending? %>
 <% proposal.coping_suggestions.each do |candidate| %>
   <section class="coping-option">
