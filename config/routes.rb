@@ -20,6 +20,7 @@ Rails.application.routes.draw do
   get "dashboard" => "pages#dashboard", as: :dashboard
   resources :consultations, only: %i[ create show ] do
     resources :questions, only: :create
+    resources :hypotheses, only: :create
     resources :answers, only: :create
     resources :confirmed_facts, only: %i[ create update ]
     resource :ending, only: :create

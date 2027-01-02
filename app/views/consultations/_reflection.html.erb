@@ -1,0 +1,4 @@
+<% if (latest.question? || latest.answer?) && @messages.any?(&:answer?) %>
+  <%= button_to "悩みの背景を一緒に考える", consultation_hypotheses_path(@consultation),
+        params: { turn: latest.id }, data: { turbo_submits_with: "仮説を生成中…" } %>
+<% end %>
