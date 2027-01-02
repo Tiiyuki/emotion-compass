@@ -16,3 +16,15 @@ RSpec.shared_context "signed in dialog" do
     ] }
   end
 end
+
+RSpec.shared_context "hypothesis review" do
+  include_context "signed in dialog"
+  let(:hypothesis) { create(:hypothesis, consultation: chat) }
+  let!(:interpretation) do
+    chat.messages.create!(role: :assistant, message_type: :hypothesis, content: hypothesis.content, hypothesis: hypothesis)
+  end
+
+  def rate(value)
+    post consultation_feedbacks_path(chat), params: { turn: interpretation.id, rating: value }
+  end
+end

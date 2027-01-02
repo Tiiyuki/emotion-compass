@@ -2,3 +2,15 @@
   <%= button_to "悩みの背景を一緒に考える", consultation_hypotheses_path(@consultation),
         params: { turn: latest.id }, data: { turbo_submits_with: "仮説を生成中…" } %>
 <% end %>
+<% if latest.hypothesis? && latest.hypothesis.pending? %>
+  <p>この見方はしっくりきますか？</p>
+  <div class="chat-choices">
+    <% Hypothesis::RATINGS.each do |rating, label| %>
+      <%= button_to label, consultation_feedbacks_path(@consultation), params: { turn: latest.id, rating: rating } %>
+    <% end %>
+  </div>
+<% elsif latest.feedback? && latest.hypothesis.accepted? %>
+  <p>この見方をもとに、試せそうな対処方法を考えましょう。</p>
+<% elsif latest.feedback? %>
+  <p>別の角度から、もう少し気持ちを探ってみましょう。</p>
+<% end %>
